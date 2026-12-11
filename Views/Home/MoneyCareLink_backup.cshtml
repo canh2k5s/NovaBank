@@ -1,0 +1,154 @@
+﻿@model MoneyCareConnection?
+@{
+    ViewData["Title"] = "LiÃªn káº¿t Open Banking vá»›i MoneyCare";
+    var acc = ViewBag.Account as BankAccount ?? new BankAccount();
+    var recent = ViewBag.Transactions as List<BankTransaction> ?? new List<BankTransaction>();
+    var isConnected = (bool?)ViewBag.IsMoneyCareLinked == true && Model != null && Model.Status != "Revoked";
+}
+
+<div class="row g-4">
+    <!-- Connection Status & Form -->
+    <div class="col-lg-7">
+        <div class="nb-card p-4 mb-4">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+                <div class="d-flex align-items-center gap-3">
+                    <span class="nb-kpi-icon bg-primary-subtle text-primary"><i class="bi bi-bank2"></i></span>
+                    <i class="bi bi-arrow-left-right text-muted"></i>
+                    <span class="nb-kpi-icon bg-success-subtle text-success"><i class="bi bi-wallet2"></i></span>
+                    <div>
+                        <h6 class="fw-bold mb-0">NovaBank â†” MoneyCare</h6>
+                        <div class="small text-muted">Äá»“ng bá»™ biáº¿n Ä‘á»™ng sá»‘ dÆ° tá»± Ä‘á»™ng qua Open Banking</div>
+                    </div>
+                </div>
+                @if (isConnected)
+                {
+                    <span class="nb-pill nb-pill-success"><i class="bi bi-check-circle-fill"></i>ÄÃ£ liÃªn káº¿t</span>
+                }
+                else
+                {
+                    <span class="nb-pill nb-pill-neutral">ChÆ°a liÃªn káº¿t</span>
+                }
+            </div>
+
+            @if (isConnected && Model != null)
+            {
+                <div class="p-3 rounded-3 mb-4" style="background: #f0fdfa; border: 1px solid #99f6e4;">
+                    <div class="row g-3 small">
+                        <div class="col-sm-6">
+                            <div class="text-muted">Email tÃ i khoáº£n MoneyCare</div>
+                            <div class="fw-bold">@Model.MoneyCareUserEmail</div>
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="text-muted">MÃ£ liÃªn káº¿t ngÃ¢n hÃ ng</div>
+                            <div class="font-mono fw-bold">@acc.MoneyCareLinkCode</div>
+                        </div>
+                        <div class="col-12">
+                            <div class="text-muted mb-1">Open Banking Access Token</div>
+                            <div class="input-group input-group-sm">
+                                <input type="text" class="form-control font-mono bg-white" value="@Model.AccessToken" readonly />
+                                <button class="btn btn-outline-secondary" type="button" onclick="nbCopyText('@Model.AccessToken', 'ÄÃ£ copy Access Token')">
+                                    <i class="bi bi-copy"></i> Copy
+                                </button>
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <div class="text-muted">Webhook nháº­n biáº¿n Ä‘á»™ng (MoneyCare)</div>
+                            <div class="font-mono small text-dark">@Model.WebhookUrl</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2">
+                    <form asp-action="SyncNow" method="post">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-nb-primary">
+                            <i class="bi bi-cloud-arrow-up-fill me-1"></i>Äá»“ng bá»™ giao dá»‹ch ngay
+                        </button>
+                    </form>
+                    <form asp-action="ToggleAutoSync" method="post">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-outline-dark rounded-3 fw-semibold">
+                            <i class="bi @(Model.AutoSyncEnabled ? "bi-pause-circle" : "bi-play-circle") me-1"></i>
+                            @(Model.AutoSyncEnabled ? "Táº¡m dá»«ng tá»± Ä‘á»™ng" : "Báº­t tá»± Ä‘á»™ng Ä‘á»“ng bá»™")
+                        </button>
+                    </form>
+                    <form asp-action="DisconnectMoneyCare" method="post" class="ms-auto">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-outline-danger rounded-3 fw-semibold">
+                            <i class="bi bi-x-circle me-1"></i>Ngáº¯t liÃªn káº¿t
+                        </button>
+                    </form>
+                </div>
+            }
+            else
+            {
+                <form asp-action="ConnectMoneyCare" method="post" class="mt-3">
+                    @Html.AntiForgeryToken()
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Email tÃ i khoáº£n MoneyCare</label>
+                        <input type="email" name="moneyCareEmail" class="form-control" value="@acc.Email" placeholder="nhap-email@moneycare.vn" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Webhook URL phÃ­a MoneyCare</label>
+                        <input type="text" name="webhookUrl" class="form-control font-mono" value="http://localhost:5158/api/bank-webhook" />
+                        <div class="form-text">Äá»‹a chá»‰ trang quáº£n lÃ½ thu chi MoneyCare Ä‘ang cháº¡y á»Ÿ cá»•ng 5158.</div>
+                    </div>
+                    <button type="submit" class="btn btn-nb-primary">
+                        <i class="bi bi-link-45deg me-1"></i>Cáº¥p quyá»n & LiÃªn káº¿t ngay
+                    </button>
+                </form>
+            }
+        </div>
+
+        <!-- API Preview for Developer -->
+        <div class="nb-card p-4">
+            <h6 class="fw-bold mb-2"><i class="bi bi-code-slash text-primary me-1"></i>Open Banking REST API Endpoints</h6>
+            <p class="small text-muted mb-3">
+                Trang <strong>MoneyCare</strong> cÃ³ thá»ƒ gá»i trá»±c tiáº¿p 2 API JSON nÃ y tá»« NovaBank Ä‘á»ƒ láº¥y sá»‘ dÆ° vÃ  danh sÃ¡ch giao dá»‹ch thu/chi:
+            </p>
+            <div class="p-3 rounded-3 bg-dark text-light font-mono small mb-2 d-flex justify-content-between align-items-center">
+                <span class="text-truncate">GET /api/openbanking/account/@acc.AccountNumber.Replace(" ", "")</span>
+                <a href="/api/openbanking/account/@acc.AccountNumber.Replace(" ", "")" target="_blank" class="btn btn-sm btn-outline-info ms-2">Test JSON</a>
+            </div>
+            <div class="p-3 rounded-3 bg-dark text-light font-mono small d-flex justify-content-between align-items-center">
+                <span class="text-truncate">GET /api/openbanking/transactions/@acc.AccountNumber.Replace(" ", "")</span>
+                <a href="/api/openbanking/transactions/@acc.AccountNumber.Replace(" ", "")" target="_blank" class="btn btn-sm btn-outline-info ms-2">Test JSON</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Sync Log -->
+    <div class="col-lg-5">
+        <div class="nb-card p-4 h-100">
+            <h6 class="fw-bold mb-3">Tráº¡ng thÃ¡i Ä‘á»“ng bá»™ gáº§n Ä‘Ã¢y</h6>
+            <div class="d-flex flex-column gap-3">
+                @foreach (var tx in recent)
+                {
+                    var isIncome = tx.Direction == "Income";
+                    <div class="d-flex align-items-center justify-content-between pb-3 border-bottom">
+                        <div>
+                            <div class="fw-semibold small">@tx.CounterpartyName</div>
+                            <div class="text-muted" style="font-size: 0.75rem;">
+                                @tx.CategoryHint â€¢ @tx.CreatedAt.ToString("dd/MM HH:mm")
+                            </div>
+                        </div>
+                        <div class="text-end">
+                            <div class="font-mono small fw-bold @(isIncome ? "text-success" : "text-danger")">
+                                @(isIncome ? "+" : "-")@tx.Amount.ToString("N0") â‚«
+                            </div>
+                            @if (tx.SyncedToMoneyCare)
+                            {
+                                <span class="badge bg-success-subtle text-success" style="font-size: 0.68rem;">ÄÃ£ gá»­i MoneyCare</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-warning-subtle text-warning" style="font-size: 0.68rem;">Äang chá» Ä‘á»“ng bá»™</span>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+

@@ -1,0 +1,132 @@
+@model List<BankTransaction>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Giám sát giao dịch toàn hệ thống";
+    string search = ViewBag.Search ?? "";
+    string status = ViewBag.Status ?? "All";
+    string direction = ViewBag.Direction ?? "All";
+}
+
+<div class="nb-card p-4 mb-4">
+    <form method="get" class="row g-3 align-items-end">
+        <div class="col-md-5">
+            <label class="form-label small fw-semibold">Tìm kiếm giao dịch</label>
+            <input type="text" name="search" value="@search" class="form-control" placeholder="Mã GD, tên khách hàng, số TK, đối tác..." />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Trạng thái duyệt</label>
+            <select name="status" class="form-select">
+                <option value="All" selected="@(status == "All")">Tất cả</option>
+                <option value="Completed" selected="@(status == "Completed")">Thành công</option>
+                <option value="Flagged" selected="@(status == "Flagged")">Cảnh báo / Chờ duyệt</option>
+                <option value="Rejected" selected="@(status == "Rejected")">Đã từ chối</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Dòng tiền</label>
+            <select name="direction" class="form-select">
+                <option value="All" selected="@(direction == "All")">Tất cả</option>
+                <option value="Income" selected="@(direction == "Income")">Tiền vào</option>
+                <option value="Expense" selected="@(direction == "Expense")">Tiền ra</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-nb-dark w-100">Lọc dữ liệu</button>
+        </div>
+    </form>
+</div>
+
+<div class="nb-card overflow-hidden">
+    <div class="p-4 border-bottom d-flex justify-content-between align-items-center">
+        <h6 class="fw-bold mb-0">Nhật ký giao dịch (@Model.Count)</h6>
+        <span class="nb-pill nb-pill-warning">@Model.Count(t => t.Status == "Flagged") giao dịch đang cảnh báo</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table nb-table">
+            <thead>
+                <tr>
+                    <th>Mã GD</th>
+                    <th>Khách hàng</th>
+                    <th>Đối tác & Nội dung</th>
+                    <th>Thời gian</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end">Số tiền</th>
+                    <th class="text-end">Kiểm duyệt</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var tx in Model)
+                {
+                    var isIncome = tx.Direction == "Income";
+                    <tr>
+                        <td class="font-mono small fw-semibold text-muted">@tx.ReferenceCode</td>
+                        <td>
+                            <div class="fw-semibold">@tx.AccountHolder</div>
+                            <div class="font-mono text-muted" style="font-size: 0.74rem;">@tx.AccountNumber</div>
+                        </td>
+                        <td>
+                            <div class="fw-semibold small">@tx.CounterpartyName <span class="text-muted fw-normal">(@tx.CounterpartyBank)</span></div>
+                            <div class="small text-muted">@tx.Description</div>
+                        </td>
+                        <td class="font-mono small text-muted">@tx.CreatedAt.ToString("dd/MM/yyyy HH:mm")</td>
+                        <td>
+                            @if (tx.Status == "Completed")
+                            {
+                                <span class="nb-pill nb-pill-success">Thành công</span>
+                            }
+                            else if (tx.Status == "Flagged")
+                            {
+                                <span class="nb-pill nb-pill-warning"><i class="bi bi-exclamation-triangle"></i>Cảnh báo</span>
+                            }
+                            else
+                            {
+                                <span class="nb-pill nb-pill-danger">Từ chối</span>
+                            }
+                        </td>
+                        <td class="text-end font-mono fw-bold @(isIncome ? "text-success" : "text-danger")">
+                            @(isIncome ? "+" : "-")@tx.Amount.ToString("N0") ₫
+                        </td>
+                        <td class="text-end">
+                            @if (tx.Status == "Flagged")
+                            {
+                                <div class="d-inline-flex gap-1">
+                                    <form asp-action="UpdateTransactionStatus" method="post">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="txId" value="@tx.Id" />
+                                        <input type="hidden" name="newStatus" value="Completed" />
+                                        <button type="submit" class="btn btn-sm btn-success rounded-3" title="Phê duyệt giao dịch">
+                                            <i class="bi bi-check-lg"></i> Duyệt
+                                        </button>
+                                    </form>
+                                    <form asp-action="UpdateTransactionStatus" method="post">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="txId" value="@tx.Id" />
+                                        <input type="hidden" name="newStatus" value="Rejected" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger rounded-3" title="Từ chối và hoàn tiền">
+                                            <i class="bi bi-x-lg"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            }
+                            else if (tx.Status == "Completed")
+                            {
+                                <form asp-action="UpdateTransactionStatus" method="post" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="txId" value="@tx.Id" />
+                                    <input type="hidden" name="newStatus" value="Flagged" />
+                                    <button type="submit" class="btn btn-sm btn-outline-warning rounded-3" title="Đánh dấu cần rà soát">
+                                        <i class="bi bi-flag"></i>
+                                    </button>
+                                </form>
+                            }
+                            else
+                            {
+                                <span class="small text-muted">—</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

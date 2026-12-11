@@ -1,0 +1,120 @@
+@model List<BankTransaction>
+@{
+    ViewData["Title"] = "Sao kê giao dịch";
+    var acc = ViewBag.Account as BankAccount ?? new BankAccount();
+    string search = ViewBag.Search ?? "";
+    string direction = ViewBag.Direction ?? "All";
+    string sync = ViewBag.Sync ?? "All";
+}
+
+<div class="nb-card p-4 mb-4">
+    <form method="get" class="row g-3 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold">Tìm kiếm giao dịch</label>
+            <input type="text" name="search" value="@search" class="form-control" placeholder="Mã GD, nội dung, đối tác, danh mục..." />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Loại dòng tiền</label>
+            <select name="direction" class="form-select">
+                <option value="All" selected="@(direction == "All")">Tất cả</option>
+                <option value="Income" selected="@(direction == "Income")">Tiền vào (+)</option>
+                <option value="Expense" selected="@(direction == "Expense")">Tiền ra (-)</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Trạng thái MoneyCare</label>
+            <select name="sync" class="form-select">
+                <option value="All" selected="@(sync == "All")">Tất cả</option>
+                <option value="Synced" selected="@(sync == "Synced")">Đã đồng bộ</option>
+                <option value="Unsynced" selected="@(sync == "Unsynced")">Chưa đồng bộ</option>
+            </select>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-nb-dark flex-fill">
+                <i class="bi bi-funnel me-1"></i>Lọc
+            </button>
+            <a asp-action="ExportCsv" class="btn btn-outline-success rounded-3" title="Xuất sao kê CSV">
+                <i class="bi bi-download"></i> CSV
+            </a>
+        </div>
+    </form>
+</div>
+
+<div class="nb-card overflow-hidden">
+    <div class="p-4 border-bottom d-flex justify-content-between align-items-center">
+        <div>
+            <h6 class="fw-bold mb-0">Lịch sử giao dịch (@Model.Count)</h6>
+            <div class="small text-muted">Tài khoản: <span class="font-mono">@acc.AccountNumber</span></div>
+        </div>
+        <span class="font-mono fw-bold text-primary">Số dư: @acc.Balance.ToString("N0") ₫</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table nb-table">
+            <thead>
+                <tr>
+                    <th>Mã GD</th>
+                    <th>Đối tác & Nội dung</th>
+                    <th>Danh mục</th>
+                    <th>Thời gian</th>
+                    <th>Trạng thái</th>
+                    <th>MoneyCare</th>
+                    <th class="text-end">Số tiền</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="7" class="text-center py-5 text-muted">
+                            <i class="bi bi-inbox fs-2 d-block mb-2"></i>
+                            Không tìm thấy giao dịch nào phù hợp.
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var tx in Model)
+                    {
+                        var isIncome = tx.Direction == "Income";
+                        <tr>
+                            <td class="font-mono small fw-semibold text-muted">@tx.ReferenceCode</td>
+                            <td>
+                                <div class="fw-semibold">@tx.CounterpartyName <span class="small text-muted fw-normal">(@tx.CounterpartyBank)</span></div>
+                                <div class="small text-muted">@tx.Description</div>
+                            </td>
+                            <td><span class="nb-pill nb-pill-neutral">@tx.CategoryHint</span></td>
+                            <td class="small font-mono text-muted">@tx.CreatedAt.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td>
+                                @if (tx.Status == "Completed")
+                                {
+                                    <span class="nb-pill nb-pill-success">Thành công</span>
+                                }
+                                else if (tx.Status == "Flagged")
+                                {
+                                    <span class="nb-pill nb-pill-warning">Chờ duyệt</span>
+                                }
+                                else
+                                {
+                                    <span class="nb-pill nb-pill-danger">@tx.Status</span>
+                                }
+                            </td>
+                            <td>
+                                @if (tx.SyncedToMoneyCare)
+                                {
+                                    <span class="nb-pill nb-pill-info"><i class="bi bi-check2-all"></i>Synced</span>
+                                }
+                                else
+                                {
+                                    <span class="nb-pill nb-pill-neutral">Chưa</span>
+                                }
+                            </td>
+                            <td class="text-end font-mono fw-bold @(isIncome ? "text-success" : "text-danger")">
+                                @(isIncome ? "+" : "-")@tx.Amount.ToString("N0") ₫
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

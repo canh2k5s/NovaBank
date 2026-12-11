@@ -1,0 +1,130 @@
+@model LoginViewModel
+@{
+    Layout = "_AuthLayout";
+    ViewData["Title"] = "Đăng nhập NovaBank";
+}
+
+<div class="nb-auth-wrapper">
+    <!-- Left Hero -->
+    <div class="nb-auth-hero">
+        <div class="position-relative">
+            <div class="d-flex align-items-center gap-3 mb-5">
+                <span class="nb-brand-logo"><i class="bi bi-bank2"></i></span>
+                <div>
+                    <div class="fs-4 fw-bold">NovaBank</div>
+                    <div class="small text-info text-uppercase fw-semibold" style="letter-spacing: 0.08em;">Open Banking Sandbox</div>
+                </div>
+            </div>
+
+            <h1 class="display-6 fw-bold mb-3" style="line-height: 1.2;">
+                Ngân hàng số thế hệ mới,<br />
+                <span style="color: #5eead4;">đồng bộ tức thì</span> với MoneyCare.
+            </h1>
+            <p class="text-white-50 fs-6 mb-5" style="max-width: 480px;">
+                Trải nghiệm đầy đủ giao diện khách hàng & cổng quản trị Core Banking. Tự động phân loại và đẩy biến động số dư sang trang quản lý thu chi MoneyCare.
+            </p>
+
+            <!-- Preview Glass Card -->
+            <div class="nb-virtual-card tier-priority" style="max-width: 390px;">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div class="nb-card-chip"></div>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge bg-white bg-opacity-25 text-white">PRIORITY</span>
+                        <i class="bi bi-wifi fs-5" style="transform: rotate(90deg);"></i>
+                    </div>
+                </div>
+                <div class="nb-card-number my-3">4532 8868 •••• 7741</div>
+                <div class="d-flex justify-content-between align-items-end">
+                    <div>
+                        <div class="small text-white-50" style="font-size: 0.68rem;">CHỦ THẺ</div>
+                        <div class="fw-semibold">NGUYEN VAN AN</div>
+                    </div>
+                    <div class="text-end">
+                        <div class="small text-white-50" style="font-size: 0.68rem;">HẠN DÙNG</div>
+                        <div class="font-mono fw-semibold">09/29</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex align-items-center gap-4 small text-white-50 position-relative">
+            <span><i class="bi bi-shield-lock-fill text-info me-1"></i>Chuẩn Open Banking API</span>
+            <span><i class="bi bi-lightning-charge-fill text-warning me-1"></i>Chuyển khoản 24/7</span>
+            <span><i class="bi bi-wallet2 text-success me-1"></i>Kết nối MoneyCare</span>
+        </div>
+    </div>
+
+    <!-- Right Login Form -->
+    <div class="nb-auth-panel">
+        <div class="nb-auth-card">
+            <div class="d-flex align-items-center gap-2 mb-3 d-lg-none">
+                <span class="nb-brand-logo" style="width: 36px; height: 36px; font-size: 1rem;"><i class="bi bi-bank2"></i></span>
+                <span class="fw-bold fs-5">NovaBank</span>
+            </div>
+
+            <h3 class="fw-bold mb-1">Đăng nhập hệ thống</h3>
+            <p class="text-muted small mb-4">Nhập tài khoản NovaBank hoặc chọn nhanh tài khoản demo bên dưới.</p>
+
+            @if (!ViewData.ModelState.IsValid)
+            {
+                <div class="alert alert-danger py-2 small rounded-3">
+                    @Html.ValidationSummary(false, "", new { @class = "mb-0" })
+                </div>
+            }
+
+            <form asp-action="Login" method="post">
+                @Html.AntiForgeryToken()
+                <div class="mb-3">
+                    <label asp-for="Username" class="form-label small fw-semibold">Tên đăng nhập</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-end-0"><i class="bi bi-person text-muted"></i></span>
+                        <input asp-for="Username" class="form-control border-start-0 ps-0" placeholder="VD: khachhang hoặc admin" />
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Password" class="form-label small fw-semibold">Mật khẩu</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-end-0"><i class="bi bi-lock text-muted"></i></span>
+                        <input asp-for="Password" class="form-control border-start-0 ps-0" placeholder="••••••••" />
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-nb-primary w-100 py-2.5 mb-3">
+                    <i class="bi bi-box-arrow-in-right me-1"></i>Đăng nhập ngay
+                </button>
+            </form>
+
+            <div class="text-center small text-muted mb-3">
+                Chưa có tài khoản NovaBank?
+                <a asp-action="Register" class="fw-bold text-decoration-none">Mở tài khoản trực tuyến</a>
+            </div>
+
+            <hr class="my-3" />
+
+            <div class="small fw-bold text-uppercase text-muted mb-2" style="font-size: 0.72rem; letter-spacing: 0.06em;">
+                Đăng nhập nhanh (Demo 1 chạm)
+            </div>
+            <div class="row g-2">
+                <div class="col-6">
+                    <a asp-action="QuickLogin" asp-route-role="Customer" class="nb-demo-chip d-block text-decoration-none text-dark">
+                        <div class="d-flex align-items-center gap-2 mb-1">
+                            <i class="bi bi-person-circle text-primary"></i>
+                            <span class="fw-bold small">Khách hàng</span>
+                        </div>
+                        <div class="font-mono text-muted" style="font-size: 0.72rem;">an_demo / 123456</div>
+                    </a>
+                </div>
+                <div class="col-6">
+                    <a asp-action="QuickLogin" asp-route-role="Admin" class="nb-demo-chip d-block text-decoration-none text-dark">
+                        <div class="d-flex align-items-center gap-2 mb-1">
+                            <i class="bi bi-shield-lock-fill text-indigo" style="color: #4f46e5;"></i>
+                            <span class="fw-bold small">Quản trị Admin</span>
+                        </div>
+                        <div class="font-mono text-muted" style="font-size: 0.72rem;">admin / admin123</div>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

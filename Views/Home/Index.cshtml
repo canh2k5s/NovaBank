@@ -1,0 +1,335 @@
+@model UserDashboardViewModel
+@using System.Text.Json
+@{
+    ViewData["Title"] = "Tổng quan tài khoản";
+    var acc = Model.Account;
+    var tierClass = acc.AccountTier == "Platinum" ? "tier-platinum" : acc.AccountTier == "Priority" ? "tier-priority" : "";
+}
+
+<!-- TOP HERO ROW -->
+<div class="row g-4 mb-4">
+    <!-- Balance Hero -->
+    <div class="col-xl-7">
+        <div class="nb-balance-hero h-100 d-flex flex-column justify-content-between">
+            <div class="d-flex justify-content-between align-items-start gap-3 position-relative">
+                <div>
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <span class="badge bg-white bg-opacity-25 text-white fw-semibold">Tài khoản thanh toán VND</span>
+                        <span class="badge bg-success bg-opacity-25 text-white">
+                            <i class="bi bi-circle-fill me-1" style="font-size: 0.45rem;"></i>Đang hoạt động
+                        </span>
+                    </div>
+                    <div class="small text-white-50">Số dư khả dụng</div>
+                    <div class="display-6 fw-bold font-mono mt-1">@acc.Balance.ToString("N0") <span class="fs-5 fw-normal opacity-75">₫</span></div>
+                </div>
+                <div class="text-end">
+                    <div class="small text-white-50 mb-1">Số tài khoản</div>
+                    <button type="button" class="btn btn-sm btn-light bg-white bg-opacity-10 text-white border-0 font-mono"
+                            onclick="nbCopyText('@acc.AccountNumber', 'Đã copy số tài khoản')">
+                        @acc.AccountNumber <i class="bi bi-copy ms-1"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="row g-3 mt-4 pt-3 border-top border-white border-opacity-10 position-relative">
+                <div class="col-sm-4">
+                    <div class="small text-white-50">Tiền vào tháng này</div>
+                    <div class="fw-bold font-mono text-success fs-5">+@Model.MonthlyIncome.ToString("N0") ₫</div>
+                </div>
+                <div class="col-sm-4">
+                    <div class="small text-white-50">Tiền ra tháng này</div>
+                    <div class="fw-bold font-mono text-warning fs-5">-@Model.MonthlyExpense.ToString("N0") ₫</div>
+                </div>
+                <div class="col-sm-4">
+                    <div class="small text-white-50">Đồng bộ MoneyCare</div>
+                    @if (acc.LinkedMoneyCare)
+                    {
+                        <div class="fw-semibold text-info">
+                            <i class="bi bi-check-circle-fill me-1"></i>Đã liên kết
+                            @if (Model.UnsyncedCount > 0)
+                            {
+                                <span class="badge bg-warning text-dark ms-1">@Model.UnsyncedCount chờ</span>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <a asp-action="MoneyCareLink" class="text-warning small fw-semibold text-decoration-none">
+                            <i class="bi bi-link-45deg"></i> Liên kết ngay →
+                        </a>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Virtual Card -->
+    <div class="col-xl-5">
+        <div class="nb-virtual-card @tierClass @(acc.CardFrozen ? "is-frozen" : "") h-100">
+            <div class="d-flex justify-content-between align-items-center position-relative">
+                <div class="d-flex align-items-center gap-2">
+                    <div class="nb-card-chip"></div>
+                    @if (acc.CardFrozen)
+                    {
+                        <span class="badge bg-danger"><i class="bi bi-snow me-1"></i>ĐANG KHÓA</span>
+                    }
+                </div>
+                <div class="text-end">
+                    <div class="fw-bold small" style="letter-spacing: 0.08em;">NOVABANK VISA</div>
+                    <span class="badge bg-white bg-opacity-25 text-white">@acc.AccountTier.ToUpper()</span>
+                </div>
+            </div>
+
+            <div class="my-3 position-relative">
+                <div id="nbCardNumberDisplay"
+                     class="nb-card-number"
+                     data-masked="@acc.MaskedCardNumber"
+                     data-full="@acc.FormattedCardNumber"
+                     data-shown="false">
+                    @acc.MaskedCardNumber
+                </div>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-end position-relative">
+                <div>
+                    <div class="text-white-50" style="font-size: 0.68rem;">CHỦ THẺ</div>
+                    <div class="fw-semibold text-uppercase">@acc.HolderName</div>
+                </div>
+                <div>
+                    <div class="text-white-50" style="font-size: 0.68rem;">HẠN / CVV</div>
+                    <div class="font-mono fw-semibold">
+                        @acc.CardExpiry &nbsp;|&nbsp; <span id="nbCardCvvDisplay" data-full="@acc.CardCvv">•••</span>
+                    </div>
+                </div>
+                <button type="button" class="btn btn-sm btn-light bg-white bg-opacity-25 text-white border-0 rounded-3"
+                        onclick="nbToggleCardNumber(this)">
+                    <i class="bi bi-eye me-1"></i>Hiện số thẻ
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- QUICK ACTIONS -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <a asp-action="Transfer" class="nb-quick-action">
+            <span class="icon-box bg-primary-subtle text-primary"><i class="bi bi-send-fill"></i></span>
+            <span>Chuyển tiền 24/7</span>
+        </a>
+    </div>
+    <div class="col-6 col-md-3">
+        <a asp-action="Transfer" asp-fragment="depositTab" class="nb-quick-action">
+            <span class="icon-box bg-success-subtle text-success"><i class="bi bi-plus-circle-fill"></i></span>
+            <span>Nạp tiền / Nhận lương</span>
+        </a>
+    </div>
+    <div class="col-6 col-md-3">
+        <a asp-action="MoneyCareLink" class="nb-quick-action">
+            <span class="icon-box bg-info-subtle text-info"><i class="bi bi-arrow-repeat"></i></span>
+            <span>Đồng bộ MoneyCare</span>
+        </a>
+    </div>
+    <div class="col-6 col-md-3">
+        <a asp-action="Cards" class="nb-quick-action">
+            <span class="icon-box bg-warning-subtle text-warning"><i class="bi bi-shield-lock-fill"></i></span>
+            <span>Quản lý thẻ & hạn mức</span>
+        </a>
+    </div>
+</div>
+
+<!-- CHART + MONEYCARE STATUS -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-8">
+        <div class="nb-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h6 class="fw-bold mb-0">Biểu đồ dòng tiền 6 tháng gần nhất</h6>
+                    <div class="small text-muted">So sánh tiền vào và tiền ra trên tài khoản NovaBank</div>
+                </div>
+                <a asp-action="Transactions" class="btn btn-sm btn-light border rounded-3">Xem sao kê</a>
+            </div>
+            <div style="height: 265px;">
+                <canvas id="nbCashflowChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="nb-card p-4 h-100 d-flex flex-column justify-content-between">
+            <div>
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <h6 class="fw-bold mb-0"><i class="bi bi-link-45deg text-primary me-1"></i>Kết nối MoneyCare</h6>
+                    @if (acc.LinkedMoneyCare)
+                    {
+                        <span class="nb-pill nb-pill-success">Đang kết nối</span>
+                    }
+                    else
+                    {
+                        <span class="nb-pill nb-pill-neutral">Chưa kết nối</span>
+                    }
+                </div>
+
+                @if (Model.Connection != null && acc.LinkedMoneyCare)
+                {
+                    <div class="p-3 rounded-3 mb-3" style="background: #f0fdfa; border: 1px solid #99f6e4;">
+                        <div class="small text-muted">Tài khoản MoneyCare</div>
+                        <div class="fw-bold text-dark mb-2">@Model.Connection.MoneyCareUserEmail</div>
+                        <div class="d-flex justify-content-between small text-muted">
+                            <span>Đã đồng bộ:</span>
+                            <strong class="text-dark">@Model.Connection.SyncedTransactionCount giao dịch</strong>
+                        </div>
+                        <div class="d-flex justify-content-between small text-muted mt-1">
+                            <span>Lần cuối:</span>
+                            <strong class="text-dark">@(Model.Connection.LastSyncedAt?.ToString("HH:mm dd/MM") ?? "Chưa có")</strong>
+                        </div>
+                    </div>
+
+                    <form asp-action="SyncNow" method="post" class="mb-2">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-nb-primary w-100 btn-sm">
+                            <i class="bi bi-cloud-arrow-up-fill me-1"></i>Đồng bộ ngay (@Model.UnsyncedCount giao dịch mới)
+                        </button>
+                    </form>
+                }
+                else
+                {
+                    <p class="small text-muted">
+                        Liên kết tài khoản NovaBank với ứng dụng <strong>MoneyCare</strong> để tự động ghi nhận mọi khoản thu chi theo thời gian thực.
+                    </p>
+                    <a asp-action="MoneyCareLink" class="btn btn-nb-primary w-100 btn-sm mb-3">
+                        <i class="bi bi-link-45deg me-1"></i>Thiết lập liên kết ngay
+                    </a>
+                }
+            </div>
+
+            <div class="pt-3 border-top">
+                <div class="small fw-semibold text-muted mb-2">Chuyển nhanh nội bộ NovaBank</div>
+                <div class="d-flex flex-column gap-2">
+                    @foreach (var rec in Model.QuickRecipients)
+                    {
+                        <a asp-action="Transfer" asp-route-toAccount="@rec.AccountNumber" asp-route-recipientName="@rec.HolderName"
+                           class="d-flex align-items-center justify-content-between p-2 rounded-3 text-decoration-none text-dark"
+                           style="background: #f8fafc; border: 1px solid #eef2f7;">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="nb-tx-avatar bg-primary-subtle text-primary" style="width: 32px; height: 32px; font-size: 0.85rem;">
+                                    @rec.HolderName[0]
+                                </span>
+                                <div>
+                                    <div class="small fw-semibold lh-sm">@rec.HolderName</div>
+                                    <div class="font-mono text-muted" style="font-size: 0.72rem;">@rec.AccountNumber</div>
+                                </div>
+                            </div>
+                            <i class="bi bi-chevron-right text-muted small"></i>
+                        </a>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- RECENT TRANSACTIONS -->
+<div class="nb-card overflow-hidden">
+    <div class="p-4 d-flex justify-content-between align-items-center border-bottom">
+        <div>
+            <h6 class="fw-bold mb-0">Biến động số dư gần đây</h6>
+            <div class="small text-muted">Các giao dịch mới nhất sẽ tự động gắn nhãn danh mục cho MoneyCare</div>
+        </div>
+        <a asp-action="Transactions" class="btn btn-sm btn-outline-primary rounded-3">Xem tất cả</a>
+    </div>
+    <div class="table-responsive">
+        <table class="table nb-table">
+            <thead>
+                <tr>
+                    <th>Giao dịch / Đối tác</th>
+                    <th>Danh mục gợi ý</th>
+                    <th>Thời gian</th>
+                    <th>MoneyCare</th>
+                    <th class="text-end">Số tiền</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var tx in Model.RecentTransactions)
+                {
+                    var isIncome = tx.Direction == "Income";
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center gap-3">
+                                <span class="nb-tx-avatar @(isIncome ? "bg-success-subtle text-success" : "bg-danger-subtle text-danger")">
+                                    <i class="bi @(isIncome ? "bi-arrow-down-left" : "bi-arrow-up-right")"></i>
+                                </span>
+                                <div>
+                                    <div class="fw-semibold">@tx.CounterpartyName</div>
+                                    <div class="small text-muted">@tx.Description</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td><span class="nb-pill nb-pill-neutral">@tx.CategoryHint</span></td>
+                        <td class="small text-muted font-mono">@tx.CreatedAt.ToString("dd/MM/yyyy HH:mm")</td>
+                        <td>
+                            @if (tx.SyncedToMoneyCare)
+                            {
+                                <span class="nb-pill nb-pill-success"><i class="bi bi-check2-all"></i>Đã đồng bộ</span>
+                            }
+                            else
+                            {
+                                <span class="nb-pill nb-pill-warning"><i class="bi bi-clock"></i>Chưa đồng bộ</span>
+                            }
+                        </td>
+                        <td class="text-end font-mono fw-bold @(isIncome ? "text-success" : "text-danger")">
+                            @(isIncome ? "+" : "-")@tx.Amount.ToString("N0") ₫
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const ctx = document.getElementById('nbCashflowChart');
+        if (ctx) {
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: @Html.Raw(JsonSerializer.Serialize(Model.ChartLabels)),
+                    datasets: [
+                        {
+                            label: 'Tiền vào (VND)',
+                            data: @Html.Raw(JsonSerializer.Serialize(Model.ChartIncome)),
+                            backgroundColor: 'rgba(13, 148, 136, 0.85)',
+                            borderRadius: 8,
+                            maxBarThickness: 28
+                        },
+                        {
+                            label: 'Tiền ra (VND)',
+                            data: @Html.Raw(JsonSerializer.Serialize(Model.ChartExpense)),
+                            backgroundColor: 'rgba(37, 99, 235, 0.82)',
+                            borderRadius: 8,
+                            maxBarThickness: 28
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'top', align: 'end' }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: '#f1f5f9' },
+                            ticks: {
+                                callback: (v) => (v / 1000000).toFixed(0) + 'tr'
+                            }
+                        },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+        }
+    </script>
+}

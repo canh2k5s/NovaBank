@@ -1,0 +1,115 @@
+@model BankAccount
+@{
+    ViewData["Title"] = "Quản lý thẻ & Hạn mức";
+    var tierClass = Model.AccountTier == "Platinum" ? "tier-platinum" : Model.AccountTier == "Priority" ? "tier-priority" : "";
+}
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="nb-card p-4">
+            <h6 class="fw-bold mb-3">Thẻ ghi nợ ảo NovaBank Visa</h6>
+
+            <div class="nb-virtual-card @tierClass @(Model.CardFrozen ? "is-frozen" : "") mb-4">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div class="nb-card-chip"></div>
+                    <div class="text-end">
+                        <div class="fw-bold small">NOVABANK VISA</div>
+                        <span class="badge bg-white bg-opacity-25 text-white">@Model.AccountTier.ToUpper()</span>
+                    </div>
+                </div>
+                <div class="my-4">
+                    <div id="nbCardNumberDisplay"
+                         class="nb-card-number"
+                         data-masked="@Model.MaskedCardNumber"
+                         data-full="@Model.FormattedCardNumber"
+                         data-shown="false">
+                        @Model.MaskedCardNumber
+                    </div>
+                </div>
+                <div class="d-flex justify-content-between align-items-end">
+                    <div>
+                        <div class="text-white-50" style="font-size: 0.68rem;">CHỦ THẺ</div>
+                        <div class="fw-semibold text-uppercase">@Model.HolderName</div>
+                    </div>
+                    <div>
+                        <div class="text-white-50" style="font-size: 0.68rem;">EXP / CVV</div>
+                        <div class="font-mono fw-semibold">
+                            @Model.CardExpiry &nbsp;|&nbsp; <span id="nbCardCvvDisplay" data-full="@Model.CardCvv">•••</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-grid gap-2">
+                <button type="button" class="btn btn-outline-dark rounded-3 fw-semibold" onclick="nbToggleCardNumber(this)">
+                    <i class="bi bi-eye me-1"></i>Hiện số thẻ
+                </button>
+                <form asp-action="ToggleCardFreeze" method="post">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn @(Model.CardFrozen ? "btn-success" : "btn-outline-danger") w-100 rounded-3 fw-semibold">
+                        <i class="bi @(Model.CardFrozen ? "bi-unlock-fill" : "bi-snow") me-1"></i>
+                        @(Model.CardFrozen ? "Mở khóa thẻ ngay" : "Tạm khóa thẻ bảo mật")
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="nb-card p-4 mb-4">
+            <h6 class="fw-bold mb-1">Cài đặt hạn mức giao dịch trong ngày</h6>
+            <p class="small text-muted mb-4">Kiểm soát hạn mức chuyển tiền tối đa mỗi ngày để bảo vệ tài khoản.</p>
+
+            <form asp-action="UpdateDailyLimit" method="post">
+                @Html.AntiForgeryToken()
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Hạn mức hiện tại: <span class="font-mono text-primary">@Model.DailyTransferLimit.ToString("N0") ₫</span></label>
+                    <input type="number" name="dailyLimit" value="@((long)Model.DailyTransferLimit)" step="5000000" min="5000000" max="500000000" class="form-control form-control-lg font-mono fw-bold" />
+                    <div class="form-text">Từ 5,000,000 ₫ đến 500,000,000 ₫ / ngày.</div>
+                </div>
+                <button type="submit" class="btn btn-nb-primary">
+                    <i class="bi bi-check2-circle me-1"></i>Lưu hạn mức mới
+                </button>
+            </form>
+        </div>
+
+        <div class="nb-card p-4">
+            <h6 class="fw-bold mb-3">Thông tin bảo mật tài khoản</h6>
+            <div class="row g-3 small">
+                <div class="col-sm-6">
+                    <div class="p-3 rounded-3 bg-light">
+                        <div class="text-muted">Số tài khoản thanh toán</div>
+                        <div class="font-mono fw-bold fs-6 mt-1">@Model.AccountNumber</div>
+                    </div>
+                </div>
+                <div class="col-sm-6">
+                    <div class="p-3 rounded-3 bg-light">
+                        <div class="text-muted">Trạng thái thẻ</div>
+                        <div class="mt-1">
+                            @if (Model.CardFrozen)
+                            {
+                                <span class="nb-pill nb-pill-danger">Đang tạm khóa</span>
+                            }
+                            else
+                            {
+                                <span class="nb-pill nb-pill-success">Hoạt động bình thường</span>
+                            }
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6">
+                    <div class="p-3 rounded-3 bg-light">
+                        <div class="text-muted">Email nhận thông báo</div>
+                        <div class="fw-semibold mt-1">@Model.Email</div>
+                    </div>
+                </div>
+                <div class="col-sm-6">
+                    <div class="p-3 rounded-3 bg-light">
+                        <div class="text-muted">Số điện thoại Smart OTP</div>
+                        <div class="font-mono fw-semibold mt-1">@Model.Phone</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

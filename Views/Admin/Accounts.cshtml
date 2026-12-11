@@ -1,0 +1,282 @@
+@model List<BankAccount>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Quản lý tài khoản khách hàng";
+    string search = ViewBag.Search ?? "";
+    string status = ViewBag.Status ?? "All";
+    string tier = ViewBag.Tier ?? "All";
+}
+
+<!-- FILTER & CREATE BAR -->
+<div class="nb-card p-4 mb-4">
+    <div class="row g-3 align-items-end">
+        <div class="col-lg-9">
+            <form method="get" class="row g-2 align-items-end">
+                <div class="col-md-5">
+                    <label class="form-label small fw-semibold">Tìm khách hàng</label>
+                    <input type="text" name="search" value="@search" class="form-control" placeholder="Tên, số tài khoản, email, username..." />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-semibold">Trạng thái</label>
+                    <select name="status" class="form-select">
+                        <option value="All" selected="@(status == "All")">Tất cả</option>
+                        <option value="Active" selected="@(status == "Active")">Đang hoạt động</option>
+                        <option value="Locked" selected="@(status == "Locked")">Đang khóa</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small fw-semibold">Hạng thẻ</label>
+                    <select name="tier" class="form-select">
+                        <option value="All" selected="@(tier == "All")">Tất cả</option>
+                        <option value="Standard" selected="@(tier == "Standard")">Standard</option>
+                        <option value="Priority" selected="@(tier == "Priority")">Priority</option>
+                        <option value="Platinum" selected="@(tier == "Platinum")">Platinum</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-nb-dark w-100">Lọc</button>
+                </div>
+            </form>
+        </div>
+        <div class="col-lg-3 text-lg-end">
+            <button type="button" class="btn btn-nb-primary w-100 w-lg-auto" data-bs-toggle="modal" data-bs-target="#createAccountModal">
+                <i class="bi bi-person-plus-fill me-1"></i>Mở tài khoản mới
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ACCOUNTS TABLE -->
+<div class="nb-card overflow-hidden">
+    <div class="p-4 border-bottom d-flex justify-content-between align-items-center">
+        <h6 class="fw-bold mb-0">Danh sách tài khoản (@Model.Count)</h6>
+        <span class="small text-muted">Tổng số dư hiển thị: <strong class="font-mono text-dark">@Model.Sum(a => a.Balance).ToString("N0") ₫</strong></span>
+    </div>
+    <div class="table-responsive">
+        <table class="table nb-table">
+            <thead>
+                <tr>
+                    <th>Khách hàng</th>
+                    <th>Số tài khoản</th>
+                    <th>Hạng</th>
+                    <th>MoneyCare</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end">Số dư</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var acc in Model)
+                {
+                    <tr>
+                        <td>
+                            <div class="fw-semibold">@acc.HolderName</div>
+                            <div class="small text-muted">@acc.Email • <span class="font-mono">@acc.Username</span></div>
+                        </td>
+                        <td class="font-mono fw-semibold">@acc.AccountNumber</td>
+                        <td>
+                            <span class="nb-pill @(acc.AccountTier == "Platinum" ? "nb-pill-info" : acc.AccountTier == "Priority" ? "nb-pill-success" : "nb-pill-neutral")">
+                                @acc.AccountTier
+                            </span>
+                        </td>
+                        <td>
+                            @if (acc.LinkedMoneyCare)
+                            {
+                                <span class="nb-pill nb-pill-success"><i class="bi bi-link-45deg"></i>Đã liên kết</span>
+                            }
+                            else
+                            {
+                                <span class="small text-muted">Chưa liên kết</span>
+                            }
+                        </td>
+                        <td>
+                            @if (acc.Status == "Active")
+                            {
+                                <span class="nb-pill nb-pill-success">Hoạt động</span>
+                            }
+                            else
+                            {
+                                <span class="nb-pill nb-pill-danger">Đang khóa</span>
+                            }
+                        </td>
+                        <td class="text-end font-mono fw-bold">@acc.Balance.ToString("N0") ₫</td>
+                        <td class="text-end">
+                            <div class="d-inline-flex gap-1">
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-primary rounded-3"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#adjustModal-@acc.Id"
+                                        title="Cộng / Trừ số dư">
+                                    <i class="bi bi-cash-coin"></i>
+                                </button>
+                                <button type="button"
+        class="btn btn-sm btn-outline-secondary rounded-3"
+        data-bs-toggle="modal"
+        data-bs-target="#editModal-@acc.Id"
+        title="Chỉnh sửa tài khoản">
+    <i class="bi bi-pencil-square"></i>
+</button>
+                                <form asp-action="ToggleLock" method="post" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="accountId" value="@acc.Id" />
+                                    <button type="submit"
+                                            class="btn btn-sm @(acc.Status == "Active" ? "btn-outline-danger" : "btn-outline-success") rounded-3"
+                                            title="@(acc.Status == "Active" ? "Khóa tài khoản" : "Mở khóa tài khoản")">
+                                        <i class="bi @(acc.Status == "Active" ? "bi-lock-fill" : "bi-unlock-fill")"></i>
+                                    </button>
+                                </form>
+                            </div>
+                            <!-- Edit Account Modal -->
+<div class="modal fade text-start" id="editModal-@acc.Id" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <form asp-action="EditAccount" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="accountId" value="@acc.Id" />
+
+                <div class="modal-header border-0">
+                    <h5 class="modal-title fw-bold">Chỉnh sửa tài khoản</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Họ và tên</label>
+                        <input name="holderName" class="form-control"
+                               value="@acc.HolderName" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Tên chủ tài khoản</label>
+                        <input name="AccountHolderName" class="form-control"
+                               value="@acc.AccountHolderName" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Email</label>
+                        <input name="email" type="email" class="form-control"
+                               value="@acc.Email" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Số điện thoại</label>
+                        <input name="phone" class="form-control"
+                               value="@acc.Phone" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Hạng tài khoản</label>
+                        <select name="accountTier" class="form-select">
+                            <option value="Standard" selected="@(acc.AccountTier == "Standard")">Standard</option>
+                            <option value="Priority" selected="@(acc.AccountTier == "Priority")">Priority</option>
+                            <option value="Platinum" selected="@(acc.AccountTier == "Platinum")">Platinum</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="modal-footer border-0">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-primary">Lưu thay đổi</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+                            <!-- Adjust Balance Modal -->
+                            <div class="modal fade text-start" id="adjustModal-@acc.Id" tabindex="-1">
+                                <div class="modal-dialog modal-dialog-centered">
+                                    <div class="modal-content rounded-4 border-0 shadow">
+                                        <form asp-action="AdjustBalance" method="post">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="accountId" value="@acc.Id" />
+                                            <div class="modal-header border-0 pb-0">
+                                                <h6 class="modal-title fw-bold">Điều chỉnh số dư — @acc.HolderName</h6>
+                                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                            </div>
+                                            <div class="modal-body">
+                                                <div class="small text-muted mb-3">
+                                                    STK: <span class="font-mono">@acc.AccountNumber</span> • Hiện tại: <strong class="font-mono">@acc.Balance.ToString("N0") ₫</strong>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label small fw-semibold">Số tiền điều chỉnh (dương để cộng, âm để trừ)</label>
+                                                    <input type="number" name="amount" value="5000000" step="100000" class="form-control font-mono fw-bold" required />
+                                                </div>
+                                                <div class="mb-2">
+                                                    <label class="form-label small fw-semibold">Lý do điều chỉnh</label>
+                                                    <input type="text" name="reason" value="Cấp tiền trải nghiệm từ Quản trị viên" class="form-control" required />
+                                                </div>
+                                            </div>
+                                            <div class="modal-footer border-0 pt-0">
+                                                <button type="button" class="btn btn-light rounded-3" data-bs-dismiss="modal">Hủy</button>
+                                                <button type="submit" class="btn btn-nb-primary">Xác nhận</button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- CREATE ACCOUNT MODAL -->
+<div class="modal fade" id="createAccountModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <form asp-action="CreateAccount" method="post">
+                @Html.AntiForgeryToken()
+                <div class="modal-header border-0 pb-0">
+                    <h5 class="modal-title fw-bold">Mở tài khoản khách hàng mới</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Họ và tên</label>
+                        <input name="HolderName" class="form-control" placeholder="VD: Vũ Minh Tuấn" required />
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Email</label>
+                            <input name="Email" type="email" class="form-control" placeholder="tuan@gmail.com" required />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Số điện thoại</label>
+                            <input name="Phone" class="form-control" placeholder="0909 123 456" />
+                        </div>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Username</label>
+                            <input name="Username" class="form-control" placeholder="vuminhtuan" required />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Mật khẩu</label>
+                            <input name="Password" value="123456" class="form-control" required />
+                        </div>
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Số dư ban đầu (VND)</label>
+                            <input name="InitialBalance" type="number" value="10000000" step="100000" class="form-control font-mono" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Hạng tài khoản</label>
+                            <select name="AccountTier" class="form-select">
+                                <option value="Standard">Standard</option>
+                                <option value="Priority">Priority</option>
+                                <option value="Platinum">Platinum</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="btn btn-light rounded-3" data-bs-dismiss="modal">Đóng</button>
+                    <button type="submit" class="btn btn-nb-primary">Tạo tài khoản</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

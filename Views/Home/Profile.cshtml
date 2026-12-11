@@ -1,0 +1,172 @@
+
+@model NovaBank.Models.ProfileViewModel
+
+@{
+    ViewData["Title"] = "Thông tin cá nhân";
+    Layout = "_Layout";
+}
+
+<div class="container py-4" style="max-width: 1100px;">
+    <div class="mb-4">
+        <h2 class="fw-bold">Hồ sơ khách hàng</h2>
+        <p class="text-muted">Quản lý thông tin cá nhân và bảo mật tài khoản NovaBank.</p>
+    </div>
+
+    <!-- Thông tin tổng quan -->
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-body p-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                <div>
+                    <div class="text-muted small">Chủ tài khoản</div>
+                    <h4 class="fw-bold mb-1">@Model.HolderName</h4>
+                    <span class="text-muted">Số tài khoản: @Model.AccountNumber</span>
+                </div>
+                <div class="text-end">
+                    <span class="badge bg-success">@Model.Status</span>
+                    <div class="text-muted small mt-2">Hạng tài khoản: @Model.AccountTier</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Thông tin cá nhân -->
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-body p-4">
+            <h5 class="fw-bold mb-4">Thông tin cá nhân</h5>
+
+            <form asp-action="Profile" method="post">
+                @Html.AntiForgeryToken()
+
+                <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="HolderName" class="form-label">Họ và tên</label>
+                        <input asp-for="HolderName" class="form-control" />
+                        <span asp-validation-for="HolderName" class="text-danger"></span>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="Username" class="form-label">Tên đăng nhập</label>
+                        <input asp-for="Username" class="form-control" readonly />
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="Email" class="form-label">Email</label>
+                        <input asp-for="Email" class="form-control" />
+                        <span asp-validation-for="Email" class="text-danger"></span>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="Phone" class="form-label">Số điện thoại</label>
+                        <input asp-for="Phone" class="form-control" />
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="DateOfBirth" class="form-label">Ngày sinh</label>
+                        <input asp-for="DateOfBirth" type="date" class="form-control" />
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="Gender" class="form-label">Giới tính</label>
+                        <select asp-for="Gender" class="form-select">
+                            <option value="">-- Chọn giới tính --</option>
+                            <option value="Nam">Nam</option>
+                            <option value="Nữ">Nữ</option>
+                            <option value="Khác">Khác</option>
+                        </select>
+                    </div>
+
+                    <div class="col-12 mb-4">
+                        <label asp-for="Address" class="form-label">Địa chỉ</label>
+                        <textarea asp-for="Address" class="form-control" rows="3"></textarea>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary px-4">
+                    <i class="bi bi-save me-1"></i> Lưu thay đổi
+                </button>
+                <a asp-action="Index" class="btn btn-light px-4">Quay lại</a>
+            </form>
+        </div>
+    </div>
+
+    <!-- Thông tin tài khoản -->
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-body p-4">
+            <h5 class="fw-bold mb-4">Thông tin tài khoản</h5>
+
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <div class="text-muted small">Số tài khoản</div>
+                    <strong>@Model.AccountNumber</strong>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="text-muted small">Tên đăng nhập</div>
+                    <strong>@Model.Username</strong>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="text-muted small">Ngày mở tài khoản</div>
+                    <strong>@Model.CreatedAt.ToString("dd/MM/yyyy")</strong>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="text-muted small">Hạng tài khoản</div>
+                    <strong>@Model.AccountTier</strong>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="text-muted small">Số dư hiện tại</div>
+                    <strong class="text-primary">@Model.Balance.ToString("N0") VNĐ</strong>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="text-muted small">Trạng thái tài khoản</div>
+                    <strong>@Model.Status</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bảo mật và dịch vụ -->
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-body p-4">
+            <h5 class="fw-bold mb-4">Bảo mật và dịch vụ</h5>
+
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <div class="text-muted small">Số giấy tờ định danh</div>
+                    <strong>@(string.IsNullOrWhiteSpace(Model.IdentityNumber) ? "Chưa cập nhật" : Model.IdentityNumber)</strong>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="text-muted small">Trạng thái xác minh KYC</div>
+                    <strong>@Model.KycStatus</strong>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="text-muted small">Trạng thái thẻ</div>
+                    <strong>@(Model.CardFrozen ? "Đang khóa" : "Đang hoạt động")</strong>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="text-muted small">Hạn mức chuyển khoản/ngày</div>
+                    <strong>@Model.DailyTransferLimit.ToString("N0") VNĐ</strong>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="text-muted small">Liên kết MoneyCare</div>
+                    <strong>@(Model.LinkedMoneyCare ? "Đã liên kết" : "Chưa liên kết")</strong>
+                </div>
+            </div>
+
+            <hr class="my-4" />
+
+            <a asp-action="ChangePassword" class="btn btn-outline-primary">
+                <i class="bi bi-shield-lock me-1"></i> Đổi mật khẩu
+            </a>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,100 @@
+@model RegisterViewModel
+@{
+    Layout = "_AuthLayout";
+    ViewData["Title"] = "Mở tài khoản NovaBank";
+}
+
+<div class="nb-auth-wrapper">
+    <div class="nb-auth-hero">
+        <div class="position-relative">
+            <div class="d-flex align-items-center gap-3 mb-5">
+                <span class="nb-brand-logo"><i class="bi bi-bank2"></i></span>
+                <div>
+                    <div class="fs-4 fw-bold">NovaBank</div>
+                    <div class="small text-info text-uppercase fw-semibold">eKYC Mở tài khoản 30 giây</div>
+                </div>
+            </div>
+            <h1 class="display-6 fw-bold mb-3">
+                Tặng ngay <span style="color: #5eead4;">5,000,000 ₫</span><br />
+                số dư trải nghiệm demo!
+            </h1>
+            <p class="text-white-50 mb-4" style="max-width: 460px;">
+                Nhận ngay số tài khoản đẹp, thẻ Visa ảo miễn phí trọn đời và mã kết nối Open Banking để liên kết với MoneyCare.
+            </p>
+            <div class="d-flex flex-column gap-3 mt-4">
+                <div class="d-flex align-items-center gap-3">
+                    <span class="nb-kpi-icon bg-white bg-opacity-10 text-info"><i class="bi bi-credit-card"></i></span>
+                    <div>
+                        <div class="fw-semibold">Phát hành thẻ ảo tức thì</div>
+                        <div class="small text-white-50">Tùy chỉnh hạn mức và khóa/mở thẻ linh hoạt</div>
+                    </div>
+                </div>
+                <div class="d-flex align-items-center gap-3">
+                    <span class="nb-kpi-icon bg-white bg-opacity-10 text-success"><i class="bi bi-link-45deg"></i></span>
+                    <div>
+                        <div class="fw-semibold">Kết nối MoneyCare 1 chạm</div>
+                        <div class="small text-white-50">Đồng bộ thu chi tự động theo danh mục</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="small text-white-50">© 2026 NovaBank Digital Sandbox</div>
+    </div>
+
+    <div class="nb-auth-panel">
+        <div class="nb-auth-card" style="max-width: 480px;">
+            <h3 class="fw-bold mb-1">Mở tài khoản mới</h3>
+            <p class="text-muted small mb-4">Điền thông tin để tạo tài khoản ngân hàng minh họa.</p>
+
+            @if (!ViewData.ModelState.IsValid)
+            {
+                <div class="alert alert-danger py-2 small rounded-3">
+                    @Html.ValidationSummary(false, "", new { @class = "mb-0" })
+                </div>
+            }
+
+            <form asp-action="Register" method="post">
+                @Html.AntiForgeryToken()
+                <div class="mb-3">
+                    <label asp-for="HolderName" class="form-label small fw-semibold">Họ và tên chủ tài khoản</label>
+                    <input asp-for="HolderName" class="form-control" placeholder="VD: Nguyễn Văn An" />
+                </div>
+                <div class="row g-2 mb-3">
+                    <div class="col-md-6">
+                        <label asp-for="Email" class="form-label small fw-semibold">Email</label>
+                        <input asp-for="Email" class="form-control" placeholder="email@domain.com" />
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="Phone" class="form-label small fw-semibold">Số điện thoại</label>
+                        <input asp-for="Phone" class="form-control" placeholder="0912 345 678" />
+                    </div>
+                </div>
+                <div class="row g-2 mb-3">
+                    <div class="col-md-6">
+                        <label asp-for="Username" class="form-label small fw-semibold">Tên đăng nhập</label>
+                        <input asp-for="Username" class="form-control" placeholder="nguyenvanan" />
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="Password" class="form-label small fw-semibold">Mật khẩu</label>
+                        <input asp-for="Password" class="form-control" placeholder="Tối thiểu 6 ký tự" />
+                    </div>
+                </div>
+                <div class="mb-4">
+                    <label asp-for="AccountTier" class="form-label small fw-semibold">Hạng thẻ trải nghiệm</label>
+                    <select asp-for="AccountTier" class="form-select">
+                        <option value="Standard">Standard — Hạn mức 100 triệu/ngày</option>
+                        <option value="Priority">Priority — Hạn mức 200 triệu/ngày</option>
+                        <option value="Platinum">Platinum — Hạn mức 500 triệu/ngày</option>
+                    </select>
+                </div>
+
+                <button type="submit" class="btn btn-nb-primary w-100 py-2.5 mb-3">
+                    <i class="bi bi-check2-circle me-1"></i>Hoàn tất mở tài khoản
+                </button>
+                <div class="text-center small text-muted">
+                    Đã có tài khoản? <a asp-action="Login" class="fw-bold text-decoration-none">Đăng nhập ngay</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

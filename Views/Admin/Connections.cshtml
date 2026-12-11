@@ -1,0 +1,107 @@
+@model List<MoneyCareConnection>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Quản lý kết nối Open Banking (MoneyCare)";
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="nb-kpi-card">
+            <div class="small text-muted">Tổng kết nối đã đăng ký</div>
+            <div class="fs-3 fw-bold font-mono mt-1">@Model.Count</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="nb-kpi-card">
+            <div class="small text-muted">Đang hoạt động (Connected)</div>
+            <div class="fs-3 fw-bold font-mono text-success mt-1">@Model.Count(c => c.Status == "Connected")</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="nb-kpi-card">
+            <div class="small text-muted">Tổng giao dịch đã đồng bộ sang MoneyCare</div>
+            <div class="fs-3 fw-bold font-mono text-primary mt-1">@Model.Sum(c => c.SyncedTransactionCount)</div>
+        </div>
+    </div>
+</div>
+
+<div class="nb-card overflow-hidden">
+    <div class="p-4 border-bottom d-flex justify-content-between align-items-center">
+        <div>
+            <h6 class="fw-bold mb-0">Danh sách kết nối API MoneyCare</h6>
+            <div class="small text-muted">Quản trị viên có thể kiểm tra Access Token, lượt đồng bộ và thu hồi quyền truy cập bất cứ lúc nào.</div>
+        </div>
+        <span class="nb-pill nb-pill-info">Webhook Target: localhost:5158</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table nb-table">
+            <thead>
+                <tr>
+                    <th>Chủ tài khoản NovaBank</th>
+                    <th>Tài khoản MoneyCare</th>
+                    <th>Access Token</th>
+                    <th>Đã đồng bộ</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end">Điều khiển</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var c in Model)
+                {
+                    <tr>
+                        <td>
+                            <div class="fw-semibold">@c.AccountHolder</div>
+                            <div class="font-mono text-muted" style="font-size: 0.75rem;">@c.AccountNumber</div>
+                        </td>
+                        <td>
+                            <div class="fw-semibold small">@c.MoneyCareUserEmail</div>
+                            <div class="font-mono text-muted" style="font-size: 0.72rem;">@c.WebhookUrl</div>
+                        </td>
+                        <td>
+                            <button type="button" class="btn btn-sm btn-light border font-mono" style="font-size: 0.75rem;"
+                                    onclick="nbCopyText('@c.AccessToken', 'Đã copy token')">
+                                @c.AccessToken[..Math.Min(16, c.AccessToken.Length)]... <i class="bi bi-copy ms-1"></i>
+                            </button>
+                        </td>
+                        <td>
+                            <div class="fw-bold font-mono">@c.SyncedTransactionCount GD</div>
+                            <div class="small text-muted">@(c.LastSyncedAt?.ToString("HH:mm dd/MM") ?? "Chưa đồng bộ")</div>
+                        </td>
+                        <td>
+                            @if (c.Status == "Connected")
+                            {
+                                <span class="nb-pill nb-pill-success">Connected</span>
+                            }
+                            else if (c.Status == "Paused")
+                            {
+                                <span class="nb-pill nb-pill-warning">Paused</span>
+                            }
+                            else
+                            {
+                                <span class="nb-pill nb-pill-danger">Revoked</span>
+                            }
+                        </td>
+                        <td class="text-end">
+                            <form asp-action="ToggleConnection" method="post" class="d-inline">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="connId" value="@c.Id" />
+                                @if (c.Status == "Connected")
+                                {
+                                    <button type="submit" class="btn btn-sm btn-outline-danger rounded-3 fw-semibold">
+                                        <i class="bi bi-slash-circle me-1"></i>Thu hồi
+                                    </button>
+                                }
+                                else
+                                {
+                                    <button type="submit" class="btn btn-sm btn-outline-success rounded-3 fw-semibold">
+                                        <i class="bi bi-check-circle me-1"></i>Kích hoạt
+                                    </button>
+                                }
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
